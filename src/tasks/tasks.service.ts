@@ -1,67 +1,32 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { Task } from './task.model';
-import { TaskStatus } from './task.model';
-import { v4 as uuid } from 'uuid';
+import { Task } from './task.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
+import { TaskRepository } from './task.repository';
+import { TaskStatus } from './task-status.enum';
+import { UpdateTaskStatusDto } from './dto/update-task-status.dto';
 import { GetTasksFilterDto } from './dto/get-tasks-filter.dto';
 
 @Injectable()
 export class TasksService {
-    private tasks: Task[] = [];
+    constructor(private readonly taskRepository: TaskRepository) {}
 
-    getAllTasks(): Task[] {
-        return this.tasks;
+    async getTaskById(id: string): Promise<Task> {
+       return this.taskRepository.findById(id);
     }
 
-    createTask(createTaskDto: CreateTaskDto): Task {
-        const { title, description } = createTaskDto;
-        const task: Task = {
-            id: uuid(),
-            title,
-            description,
-            status: TaskStatus.OPEN,
-        };
-        this.tasks.push(task);
-        return task;
+    async createTask(createTaskDto: CreateTaskDto): Promise<Task> {
+        return this.taskRepository.createTask(createTaskDto);
     }
 
-    getTaskById(id: string): Task {
-        const task = this.tasks.find((task) => task.id === id);;
-        if (!task) {
-            throw new NotFoundException(`Task with ID "${id}" not found`);
-        }
-
-        return task;
+    async deleteTask(id: string): Promise<void> {
+        return this.taskRepository.deleteTask(id);
     }
 
-    deleteTask(id: string): void {
-        const taskIndex = this.tasks.findIndex((task) => task.id === id);
-        if (taskIndex === -1) {
-            throw new NotFoundException(`Task with ID "${id}" not found`);
-        }
-        this.tasks.splice(taskIndex, 1);
+    async updateTaskStatus(id: string, updateTaskStatusDto: UpdateTaskStatusDto): Promise<Task> {
+        return this.taskRepository.updateTaskStatus(id, updateTaskStatusDto);
     }
 
-    updateTaskStatus(id: string, status: TaskStatus): Task {
-        const task = this.getTaskById(id);
-        task.status = status;
-        return task;
-    }
-
-    getTasksWithFilters(filterDto: GetTasksFilterDto): Task[] {
-        const { status, search } = filterDto;
-        let tasks = this.getAllTasks(); 
-
-        if (status) {
-            tasks = tasks.filter((task) => task.status === status);
-        }
-
-        if (search) {
-            tasks = tasks.filter((task) => 
-                task.title.includes(search) || task.description.includes(search)
-            );
-        }
-
-        return tasks;
+    getTasksWithFilters(filterDto: GetTasksFilterDto): Promise<Task[]> {
+        return this.taskRepository.getTasksWithFilters(filterDto);
     }
 }
