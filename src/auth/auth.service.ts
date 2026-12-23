@@ -8,12 +8,15 @@ import { UsersRepository } from './users.repository';
 import { AuthCredentialsDto } from './dto/auth-credentials.dto';
 import { PasswordHasher } from '@nestjs/authentication';
 import { SignInDto } from './dto/sign-in.dto';
+import { JwtService } from '@nestjs/jwt';
+import { JwtPayload } from './jwt-payload.interface';
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly usersRepository: UsersRepository,
     private readonly passwordHasher: PasswordHasher,
+    private readonly jwtService: JwtService,
   ) {}
 
   async signUp(authCredentialsDto: AuthCredentialsDto): Promise<void> {
@@ -33,7 +36,7 @@ export class AuthService {
 
   async signIn(
     signInDto: SignInDto,
-  ): Promise<{ id: string; username: string }> {
+  ): Promise<{ access_token: string }> {
     const { username, password } = signInDto;
 
     const user = await this.usersRepository.findByUsername(username);
@@ -47,9 +50,11 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    const payload: JwtPayload = { username: user.username };
+    const access_token = this.jwtService.sign(payload);
+
     return {
-      id: user.id,
-      username: user.username,
+      access_token,
     };
   }
 }
